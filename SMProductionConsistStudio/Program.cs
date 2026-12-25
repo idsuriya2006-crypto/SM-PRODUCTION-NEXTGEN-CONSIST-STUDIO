@@ -45,25 +45,45 @@ internal sealed class StudioForm : Form
 
     void Build()
     {
-        var head = new Panel { Dock=DockStyle.Top, Height=82, BackColor=Color.FromArgb(25,32,42) };
-        head.Controls.Add(new Label { Text="SM PRODUCTION", AutoSize=true, Location=new Point(22,10),
-            ForeColor=Color.White, Font=new Font("Segoe UI",19,FontStyle.Bold) });
-        head.Controls.Add(new Label { Text="NEXTGEN CONSIST STUDIO  •  MSTS WINDOWS DESKTOP",
-            AutoSize=true, Location=new Point(24,51), ForeColor=Color.FromArgb(65,211,151),
-            Font=new Font("Segoe UI",9,FontStyle.Bold) });
-        Controls.Add(head);
-
-        var bar = new FlowLayoutPanel { Dock=DockStyle.Top, Height=56, BackColor=Color.FromArgb(31,39,51), Padding=new Padding(12,8,8,4), WrapContents=false };
-        bar.Controls.Add(Btn("SELECT MSTS FOLDER",190,Color.FromArgb(24,130,91),Choose));
-        bar.Controls.Add(Btn("RESCAN",100,Color.FromArgb(60,75,92),()=>{if(trains!=null) Scan(trains);}));
-        state.AutoSize=true; state.Padding=new Padding(16,10,0,0); state.Text="Choose MSTS folder"; state.ForeColor=Color.FromArgb(65,211,151);
-        bar.Controls.Add(state); Controls.Add(bar);
-
-        var tabs = new TabControl { Dock=DockStyle.Fill };
-        tabs.TabPages.Add(ScannerTab()); tabs.TabPages.Add(ReplaceTab()); tabs.TabPages.Add(EditorTab()); tabs.TabPages.Add(AboutTab());
-        Controls.Add(tabs);
-        var foot=new Label { Dock=DockStyle.Bottom, Height=26, BackColor=Color.FromArgb(31,39,51), Padding=new Padding(10,5,0,0), Text="SM PRODUCTION • Automatic timestamped backups before every .con change" };
-        Controls.Add(foot);
+        var menu=new MenuStrip{BackColor=Color.FromArgb(42,42,42),ForeColor=Color.White,Dock=DockStyle.Top};
+        foreach(var name in new[]{"File","Consist","Eng","Replace","View","3D View","Settings","Help"})
+        {
+            var item=new ToolStripMenuItem(name);menu.Items.Add(item);
+            if(name=="File"){item.DropDownItems.Add("Select MSTS Folder",null,(_,_)=>Choose());item.DropDownItems.Add("Rescan",null,(_,_)=>{if(trains!=null)Scan(trains);});item.DropDownItems.Add("Exit",null,(_,_)=>Close());}
+            if(name=="Replace"){item.DropDownItems.Add("Bulk Replace / Preview",null,(_,_)=>OpenTool("ONE-CLICK REPLACE",ReplaceTab()));item.DropDownItems.Add("Replace Full Consist",null,(_,_)=>ReplaceFull());}
+            if(name=="Consist")item.DropDownItems.Add("Show Selected Consist",null,(_,_)=>ShowCon());
+            if(name=="Help")item.DropDownItems.Add("About",null,(_,_)=>OpenTool("ABOUT",AboutTab()));
+        }
+        MainMenuStrip=menu;Controls.Add(menu);
+        var header=new Panel{Dock=DockStyle.Top,Height=70,BackColor=Color.FromArgb(25,32,42)};
+        header.Controls.Add(new Label{Text="SM PRODUCTION",AutoSize=true,Location=new Point(22,7),ForeColor=Color.White,Font=new Font("Segoe UI",19,FontStyle.Bold)});
+        header.Controls.Add(new Label{Text="NEXTGEN CONSIST STUDIO  •  MSTS WINDOWS DESKTOP",AutoSize=true,Location=new Point(24,44),ForeColor=Color.FromArgb(65,211,151),Font=new Font("Segoe UI",9,FontStyle.Bold)});
+        Controls.Add(header);
+        var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=48,BackColor=Color.FromArgb(31,39,51),Padding=new Padding(8,5,4,3),WrapContents=false};
+        bar.Controls.Add(Btn("SELECT MSTS FOLDER",170,Color.FromArgb(24,130,91),Choose));
+        bar.Controls.Add(Btn("RESCAN",90,Color.FromArgb(60,75,92),()=>{if(trains!=null)Scan(trains);}));
+        bar.Controls.Add(Btn("REPLACE",105,Color.FromArgb(145,90,36),()=>OpenTool("ONE-CLICK REPLACE",ReplaceTab())));
+        state.AutoSize=true;state.Padding=new Padding(12,9,0,0);state.Text="Choose MSTS folder";state.ForeColor=Color.FromArgb(65,211,151);bar.Controls.Add(state);Controls.Add(bar);
+        var main=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=220,BackColor=Color.FromArgb(15,19,25)};
+        StyleList(conList);conList.Columns.Add("Consists",190);conList.SelectedIndexChanged+=(_,_)=>ShowCon();
+        main.Panel1.Controls.Add(PanelWithTitle("CONSISTS",conList));
+        var right=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=300,BackColor=Color.FromArgb(15,19,25)};
+        StyleList(stockList);stockList.Columns.Add("Engine / Wagon",220);stockList.Columns.Add("Type",65);
+        right.Panel1.Controls.Add(PanelWithTitle("TRAINSET STOCK",stockList));
+        var view=new Panel{Dock=DockStyle.Fill,BackColor=Color.FromArgb(8,10,13)};
+        view.Controls.Add(new Label{Dock=DockStyle.Fill,Text="3D MODEL VIEWPORT\r\n\r\nNative MSTS .S / .SD model rendering is not implemented in this build.\r\nConsist scanning and editing are available.",TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.Silver,Font=new Font("Segoe UI",12)});
+        view.Controls.Add(new Label{Text="3D MODEL VIEWPORT",Dock=DockStyle.Top,Height=30,Padding=new Padding(10,7,0,0),ForeColor=Color.FromArgb(65,211,151),BackColor=Color.FromArgb(25,32,42)});
+        right.Panel2.Controls.Add(view);main.Panel2.Controls.Add(right);
+        var bottom=new Panel{Dock=DockStyle.Bottom,Height=116,BackColor=Color.FromArgb(25,30,38),Padding=new Padding(8)};
+        conView.Dock=DockStyle.Fill;conView.Multiline=true;conView.ReadOnly=true;conView.ScrollBars=ScrollBars.Both;conView.Font=new Font("Consolas",9);conView.BackColor=Color.FromArgb(10,14,19);conView.ForeColor=Color.Gainsboro;bottom.Controls.Add(conView);
+        Controls.Add(main);Controls.Add(bottom);
+        Controls.Add(new Label{Dock=DockStyle.Bottom,Height=24,BackColor=Color.FromArgb(31,39,51),Padding=new Padding(10,4,0,0),Text="SM PRODUCTION • Automatic timestamped backups before every .con change"});
+        menu.BringToFront();header.BringToFront();bar.BringToFront();
+    }
+    void OpenTool(string title,TabPage page)
+    {
+        using var dialog=new Form{Text="SM PRODUCTION | "+title,Size=new Size(850,600),StartPosition=FormStartPosition.CenterParent,BackColor=Color.FromArgb(15,19,25),ForeColor=Color.Gainsboro};
+        page.Dock=DockStyle.Fill;dialog.Controls.Add(page);dialog.ShowDialog(this);
     }
 
     TabPage Page(string title)=>new(title){BackColor=Color.FromArgb(15,19,25),ForeColor=Color.Gainsboro,Padding=new Padding(10)};
