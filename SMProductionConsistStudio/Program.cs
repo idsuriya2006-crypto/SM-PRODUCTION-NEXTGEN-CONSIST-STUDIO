@@ -159,7 +159,7 @@ internal sealed class StudioForm : Form
 
     List<(string Old,string New)> ParseMap()
     {
-        var result=new List<(string,string)>();int lineNo=0;
+        var result=new List<(string Old,string New)>();int lineNo=0;
         foreach(var raw in mapBox.Lines){lineNo++;var line=raw.Trim();if(line.Length==0||line.StartsWith("#"))continue;var a=line.Split('=',2);
             if(a.Length!=2||a.Any(string.IsNullOrWhiteSpace))throw new InvalidOperationException($"Line {lineNo}: use OLD_NAME = NEW_NAME");
             var old=Path.GetFileNameWithoutExtension(a[0].Trim());var newer=Path.GetFileNameWithoutExtension(a[1].Trim());
